@@ -1,0 +1,6 @@
+{
+  "name": "CardVault",
+  "description": "White-label mystery box, PSA/CGC card vault, P2P marketplace, and partner dropship platform",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

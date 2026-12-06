@@ -1,0 +1,348 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.walletUsd is number && data.walletUsd >= 0 && data.walletUsd <= 1000000 &&
+             data.currency is string && data.currency in ['THB', 'USD'] &&
+             data.totalPacksOpened is int && data.totalPacksOpened >= 0 && data.totalPacksOpened <= 1000000 &&
+             data.totalSpentUsd is number && data.totalSpentUsd >= 0 && data.totalSpentUsd <= 10000000 &&
+             data.totalFmvPulledUsd is number && data.totalFmvPulledUsd >= 0 && data.totalFmvPulledUsd <= 10000000 &&
+             (!('termsVersion' in data) || (data.termsVersion is string && data.termsVersion.size() <= 20)) &&
+             (!('clientSeed' in data) || (data.clientSeed is string && data.clientSeed.size() <= 64)) &&
+             (!('pullNonce' in data) || (data.pullNonce is int && data.pullNonce >= 0 && data.pullNonce <= 10000000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWhiteLabelConfig(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 40 &&
+             data.brandSlug is string && data.brandSlug.size() >= 1 && data.brandSlug.size() <= 60 &&
+             data.tagline is string && data.tagline.size() <= 120 &&
+             data.accentKey is string && data.accentKey in ['INDIGO', 'EMERALD', 'GOLD', 'ROSE', 'CYAN'] &&
+             data.partnerVault is string && data.partnerVault.size() >= 1 && data.partnerVault.size() <= 60 &&
+             data.webhookUrl is string && data.webhookUrl.size() <= 200 &&
+             data.buybackRatePct is int && data.buybackRatePct >= 70 && data.buybackRatePct <= 95 &&
+             data.sellerFeePct is int && data.sellerFeePct >= 1 && data.sellerFeePct <= 15 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPayoutKycProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.accountHolderName is string && data.accountHolderName.size() >= 2 && data.accountHolderName.size() <= 80 &&
+             data.bankName is string && data.bankName.size() >= 2 && data.bankName.size() <= 60 &&
+             data.accountNumberMasked is string && data.accountNumberMasked.size() <= 24 &&
+             data.promptPayId is string && data.promptPayId.size() <= 32 &&
+             data.taxIdLast4 is string && data.taxIdLast4.size() == 4 &&
+             data.kycStatus is string && data.kycStatus in ['UNVERIFIED', 'PENDING_REVIEW'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWithdrawalRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.amountUsd is number && data.amountUsd >= 10 && data.amountUsd <= 100000 &&
+             data.payoutMethod is string && data.payoutMethod.size() >= 2 && data.payoutMethod.size() <= 30 &&
+             data.destinationLabel is string && data.destinationLabel.size() >= 4 && data.destinationLabel.size() <= 80 &&
+             data.status is string && data.status == 'REQUESTED' &&
+             data.referenceCode is string && data.referenceCode.size() >= 4 && data.referenceCode.size() <= 30 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVaultCard(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.setName is string && data.setName.size() >= 1 && data.setName.size() <= 100 &&
+             data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 40 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.imageUrl is string && data.imageUrl.size() <= 500 &&
+             data.fmvUsd is number && data.fmvUsd >= 0 && data.fmvUsd <= 1000000 &&
+             data.buybackUsd is number && data.buybackUsd >= 0 && data.buybackUsd <= 1000000 &&
+             data.certNumber is string && data.certNumber.size() >= 1 && data.certNumber.size() <= 30 &&
+             data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 80 &&
+             data.tier is string && data.tier in ['Common', 'Uncommon', 'Chase', 'Grail', 'Market'] &&
+             data.status is string && data.status in ['VAULTED', 'LISTED', 'REDEEMING'] &&
+             data.partnerVault is string && data.partnerVault.size() >= 1 && data.partnerVault.size() <= 60 &&
+             (!('listingId' in data) || (data.listingId is string && data.listingId.size() <= 128)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPullHistory(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.cardName is string && data.cardName.size() >= 1 && data.cardName.size() <= 120 &&
+             data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 40 &&
+             data.imageUrl is string && data.imageUrl.size() <= 500 &&
+             data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 80 &&
+             data.packPriceUsd is number && data.packPriceUsd >= 0 && data.packPriceUsd <= 100000 &&
+             data.fmvUsd is number && data.fmvUsd >= 0 && data.fmvUsd <= 1000000 &&
+             data.tier is string && data.tier.size() >= 1 && data.tier.size() <= 20 &&
+             data.resolution is string && data.resolution.size() >= 1 && data.resolution.size() <= 100 &&
+             data.certNumber is string && data.certNumber.size() >= 1 && data.certNumber.size() <= 30 &&
+             data.serverSeedHash is string && data.serverSeedHash.size() >= 16 && data.serverSeedHash.size() <= 64 &&
+             data.serverSeed is string && data.serverSeed.size() >= 16 && data.serverSeed.size() <= 64 &&
+             data.clientSeed is string && data.clientSeed.size() >= 1 && data.clientSeed.size() <= 64 &&
+             data.nonce is int && data.nonce >= 0 && data.nonce <= 10000000 &&
+             data.rollValue is number && data.rollValue >= 0 && data.rollValue < 100 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidDropshipOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.vaultCardId is string && data.vaultCardId.size() >= 1 && data.vaultCardId.size() <= 128 &&
+             data.cardName is string && data.cardName.size() >= 1 && data.cardName.size() <= 120 &&
+             data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 40 &&
+             data.certNumber is string && data.certNumber.size() >= 1 && data.certNumber.size() <= 30 &&
+             data.partnerVault is string && data.partnerVault.size() >= 1 && data.partnerVault.size() <= 60 &&
+             data.recipientName is string && data.recipientName.size() >= 2 && data.recipientName.size() <= 80 &&
+             data.recipientPhone is string && data.recipientPhone.size() >= 6 && data.recipientPhone.size() <= 25 &&
+             data.shippingAddress is string && data.shippingAddress.size() >= 5 && data.shippingAddress.size() <= 250 &&
+             data.shippingFeeUsd is number && data.shippingFeeUsd >= 0 && data.shippingFeeUsd <= 500 &&
+             data.status is string && data.status in ['QUEUED', 'PACKING', 'SHIPPED', 'DELIVERED'] &&
+             data.trackingCode is string && data.trackingCode.size() >= 1 && data.trackingCode.size() <= 40 &&
+             data.webhookStatus is string && data.webhookStatus in ['SANDBOX', 'LIVE_DELIVERED', 'LIVE_FAILED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMarketListing(data) {
+      return data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+             data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+             data.vaultCardId is string && data.vaultCardId.size() >= 1 && data.vaultCardId.size() <= 128 &&
+             data.cardName is string && data.cardName.size() >= 1 && data.cardName.size() <= 120 &&
+             data.setName is string && data.setName.size() >= 1 && data.setName.size() <= 100 &&
+             data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 40 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.imageUrl is string && data.imageUrl.size() <= 500 &&
+             data.fmvUsd is number && data.fmvUsd >= 0 && data.fmvUsd <= 1000000 &&
+             data.priceUsd is number && data.priceUsd >= 1 && data.priceUsd <= 1000000 &&
+             data.status is string && data.status in ['ACTIVE', 'SOLD'] &&
+             (!('buyerId' in data) || (data.buyerId is string && data.buyerId.size() <= 128)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 4. User Root & Subcollections
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'walletUsd', 'currency', 'totalPacksOpened', 'totalSpentUsd', 'totalFmvPulledUsd', 'termsVersion', 'clientSeed', 'pullNonce', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'walletUsd', 'currency', 'totalPacksOpened', 'totalSpentUsd', 'totalFmvPulledUsd', 'termsVersion', 'clientSeed', 'pullNonce', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'walletUsd', 'currency', 'totalPacksOpened', 'totalSpentUsd', 'totalFmvPulledUsd', 'termsVersion', 'clientSeed', 'pullNonce', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // White-Label & Partner Vault Config
+      match /config/{configId} {
+        allow get: if isOwner(userId) && isValidId(configId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(configId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'brandName', 'brandSlug', 'tagline', 'accentKey', 'partnerVault', 'webhookUrl', 'buybackRatePct', 'sellerFeePct', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'brandName', 'brandSlug', 'tagline', 'accentKey', 'partnerVault', 'webhookUrl', 'buybackRatePct', 'sellerFeePct', 'createdAt', 'updatedAt']) &&
+                         isValidWhiteLabelConfig(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(configId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidWhiteLabelConfig(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['brandName', 'brandSlug', 'tagline', 'accentKey', 'partnerVault', 'webhookUrl', 'buybackRatePct', 'sellerFeePct', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(configId);
+      }
+
+      // Payout & KYC Profile (Owner-Only, cannot self-approve VERIFIED)
+      match /payout_profile/{profileId} {
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'accountHolderName', 'bankName', 'accountNumberMasked', 'promptPayId', 'taxIdLast4', 'kycStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'accountHolderName', 'bankName', 'accountNumberMasked', 'promptPayId', 'taxIdLast4', 'kycStatus', 'createdAt', 'updatedAt']) &&
+                         isValidPayoutKycProfile(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidPayoutKycProfile(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['accountHolderName', 'bankName', 'accountNumberMasked', 'promptPayId', 'taxIdLast4', 'kycStatus', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      // Withdrawal Requests (Owner-Only, immutable after creation)
+      match /withdrawal_requests/{requestId} {
+        allow get: if isOwner(userId) && isValidId(requestId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(requestId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'amountUsd', 'payoutMethod', 'destinationLabel', 'status', 'referenceCode', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'amountUsd', 'payoutMethod', 'destinationLabel', 'status', 'referenceCode', 'createdAt', 'updatedAt']) &&
+                         isValidWithdrawalRequest(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(requestId);
+      }
+
+      // Graded Card Vault Subcollection
+      match /vault_cards/{cardId} {
+        allow get: if isOwner(userId) && isValidId(cardId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(cardId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'name', 'setName', 'grade', 'category', 'imageUrl', 'fmvUsd', 'buybackUsd', 'certNumber', 'packName', 'tier', 'status', 'partnerVault', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'setName', 'grade', 'category', 'imageUrl', 'fmvUsd', 'buybackUsd', 'certNumber', 'packName', 'tier', 'status', 'partnerVault', 'listingId', 'createdAt', 'updatedAt']) &&
+                         isValidVaultCard(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(cardId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidVaultCard(incoming()) &&
+                         (
+                           (existing().status == 'VAULTED' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'listingId', 'updatedAt'])) ||
+                           (existing().status == 'LISTED' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'listingId', 'updatedAt']))
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(cardId);
+      }
+
+      // Provably Fair Pull History Subcollection (Append-Only)
+      match /pull_history/{pullId} {
+        allow get: if isOwner(userId) && isValidId(pullId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(pullId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'cardName', 'grade', 'imageUrl', 'packName', 'packPriceUsd', 'fmvUsd', 'tier', 'resolution', 'certNumber', 'serverSeedHash', 'serverSeed', 'clientSeed', 'nonce', 'rollValue', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'cardName', 'grade', 'imageUrl', 'packName', 'packPriceUsd', 'fmvUsd', 'tier', 'resolution', 'certNumber', 'serverSeedHash', 'serverSeed', 'clientSeed', 'nonce', 'rollValue', 'createdAt']) &&
+                         isValidPullHistory(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(pullId);
+      }
+
+      // Dropship Orders Subcollection (PII isolated strictly to owner)
+      match /dropship_orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().status == 'QUEUED' &&
+                         incoming().keys().hasAll(['userId', 'vaultCardId', 'cardName', 'grade', 'certNumber', 'partnerVault', 'recipientName', 'recipientPhone', 'shippingAddress', 'shippingFeeUsd', 'status', 'trackingCode', 'webhookStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'vaultCardId', 'cardName', 'grade', 'certNumber', 'partnerVault', 'recipientName', 'recipientPhone', 'shippingAddress', 'shippingFeeUsd', 'status', 'trackingCode', 'webhookStatus', 'createdAt', 'updatedAt']) &&
+                         isValidDropshipOrder(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status != 'DELIVERED' &&
+                         isValidDropshipOrder(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'webhookStatus', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(orderId);
+      }
+    }
+
+    // 5. Shared P2P Marketplace Listings (Zero PII)
+    match /market_listings/{listingId} {
+      allow get: if isSignedIn() &&
+                    isValidId(listingId) &&
+                    (existing().status == 'ACTIVE' || existing().sellerId == request.auth.uid || ('buyerId' in existing() && existing().buyerId == request.auth.uid));
+
+      allow list: if isSignedIn() &&
+                    (resource.data.status == 'ACTIVE' || resource.data.sellerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       incoming().sellerId == request.auth.uid &&
+                       incoming().status == 'ACTIVE' &&
+                       !('buyerId' in incoming()) &&
+                       incoming().keys().hasAll(['sellerId', 'sellerName', 'vaultCardId', 'cardName', 'setName', 'grade', 'category', 'imageUrl', 'fmvUsd', 'priceUsd', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['sellerId', 'sellerName', 'vaultCardId', 'cardName', 'setName', 'grade', 'category', 'imageUrl', 'fmvUsd', 'priceUsd', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidMarketListing(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       existing().status == 'ACTIVE' &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidMarketListing(incoming()) &&
+                       (
+                         (existing().sellerId == request.auth.uid &&
+                          incoming().status == 'ACTIVE' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['priceUsd', 'updatedAt'])) ||
+                         (existing().sellerId != request.auth.uid &&
+                          incoming().status == 'SOLD' &&
+                          incoming().buyerId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'buyerId', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       existing().sellerId == request.auth.uid &&
+                       existing().status == 'ACTIVE';
+    }
+  }
+}

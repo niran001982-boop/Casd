@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer graded slab silhouette centered in 66dp safe zone -->
+    <path
+        android:fillColor="#6366F1"
+        android:pathData="M34,24 L74,24 Q78,24 78,28 L78,80 Q78,84 74,84 L34,84 Q30,84 30,80 L30,28 Q30,24 34,24 Z" />
+    <!-- Inner slab frame -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M36,36 L72,36 L72,78 L36,78 Z" />
+    <!-- Top PSA-style gold label bar -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M36,28 L72,28 L72,33 L36,33 Z" />
+    <!-- Center diamond/gem holo emblem -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M54,43 L66,57 L54,71 L42,57 Z" />
+    <!-- Inner diamond highlight -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,49 L60,57 L54,65 L48,57 Z" />
+</vector>

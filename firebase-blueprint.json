@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user wallet balance, currency preference, Provably Fair seed state, legal consent version, and lifetime gacha statistics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "walletUsd": { "type": "number" },
+        "currency": { "type": "string", "enum": ["THB", "USD"] },
+        "totalPacksOpened": { "type": "integer" },
+        "totalSpentUsd": { "type": "number" },
+        "totalFmvPulledUsd": { "type": "number" },
+        "termsVersion": { "type": "string" },
+        "clientSeed": { "type": "string" },
+        "pullNonce": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "walletUsd", "currency", "totalPacksOpened", "totalSpentUsd", "totalFmvPulledUsd", "termsVersion", "clientSeed", "pullNonce", "createdAt", "updatedAt"]
+    },
+    "WhiteLabelConfig": {
+      "title": "WhiteLabelConfig",
+      "description": "White-label mystery box storefront branding, partner vault routing, and fee settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "brandName": { "type": "string" },
+        "brandSlug": { "type": "string" },
+        "tagline": { "type": "string" },
+        "accentKey": { "type": "string", "enum": ["INDIGO", "EMERALD", "GOLD", "ROSE", "CYAN"] },
+        "partnerVault": { "type": "string" },
+        "webhookUrl": { "type": "string" },
+        "buybackRatePct": { "type": "integer" },
+        "sellerFeePct": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "brandName", "brandSlug", "tagline", "accentKey", "partnerVault", "webhookUrl", "buybackRatePct", "sellerFeePct", "createdAt", "updatedAt"]
+    },
+    "PayoutKycProfile": {
+      "title": "PayoutKycProfile",
+      "description": "Owner-isolated bank / PromptPay payout destination and KYC review status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "accountHolderName": { "type": "string" },
+        "bankName": { "type": "string" },
+        "accountNumberMasked": { "type": "string" },
+        "promptPayId": { "type": "string" },
+        "taxIdLast4": { "type": "string" },
+        "kycStatus": { "type": "string", "enum": ["UNVERIFIED", "PENDING_REVIEW", "VERIFIED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "accountHolderName", "bankName", "accountNumberMasked", "promptPayId", "taxIdLast4", "kycStatus", "createdAt", "updatedAt"]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "Owner-isolated withdrawal request ledger entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amountUsd": { "type": "number" },
+        "payoutMethod": { "type": "string" },
+        "destinationLabel": { "type": "string" },
+        "status": { "type": "string", "enum": ["REQUESTED", "PROCESSING", "SETTLED"] },
+        "referenceCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amountUsd", "payoutMethod", "destinationLabel", "status", "referenceCode", "createdAt", "updatedAt"]
+    },
+    "VaultCard": {
+      "title": "VaultCard",
+      "description": "A graded collectible card slab held in the partner vault on behalf of the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "setName": { "type": "string" },
+        "grade": { "type": "string" },
+        "category": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "fmvUsd": { "type": "number" },
+        "buybackUsd": { "type": "number" },
+        "certNumber": { "type": "string" },
+        "packName": { "type": "string" },
+        "tier": { "type": "string", "enum": ["Common", "Uncommon", "Chase", "Grail", "Market"] },
+        "status": { "type": "string", "enum": ["VAULTED", "LISTED", "REDEEMING"] },
+        "partnerVault": { "type": "string" },
+        "listingId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "setName", "grade", "category", "imageUrl", "fmvUsd", "buybackUsd", "certNumber", "packName", "tier", "status", "partnerVault", "createdAt", "updatedAt"]
+    },
+    "PullHistory": {
+      "title": "PullHistory",
+      "description": "Immutable Provably Fair pack opening record and resolution log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cardName": { "type": "string" },
+        "grade": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "packName": { "type": "string" },
+        "packPriceUsd": { "type": "number" },
+        "fmvUsd": { "type": "number" },
+        "tier": { "type": "string" },
+        "resolution": { "type": "string" },
+        "certNumber": { "type": "string" },
+        "serverSeedHash": { "type": "string" },
+        "serverSeed": { "type": "string" },
+        "clientSeed": { "type": "string" },
+        "nonce": { "type": "integer" },
+        "rollValue": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "cardName", "grade", "imageUrl", "packName", "packPriceUsd", "fmvUsd", "tier", "resolution", "certNumber", "serverSeedHash", "serverSeed", "clientSeed", "nonce", "rollValue", "createdAt"]
+    },
+    "DropshipOrder": {
+      "title": "DropshipOrder",
+      "description": "Physical slab redemption request dispatched to a partner vault warehouse (PII isolated to owner).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "vaultCardId": { "type": "string" },
+        "cardName": { "type": "string" },
+        "grade": { "type": "string" },
+        "certNumber": { "type": "string" },
+        "partnerVault": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "recipientPhone": { "type": "string" },
+        "shippingAddress": { "type": "string" },
+        "shippingFeeUsd": { "type": "number" },
+        "status": { "type": "string", "enum": ["QUEUED", "PACKING", "SHIPPED", "DELIVERED"] },
+        "trackingCode": { "type": "string" },
+        "webhookStatus": { "type": "string", "enum": ["SANDBOX", "LIVE_DELIVERED", "LIVE_FAILED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "vaultCardId", "cardName", "grade", "certNumber", "partnerVault", "recipientName", "recipientPhone", "shippingAddress", "shippingFeeUsd", "status", "trackingCode", "webhookStatus", "createdAt", "updatedAt"]
+    },
+    "MarketListing": {
+      "title": "MarketListing",
+      "description": "Shared P2P marketplace listing for instant ownership transfer without shipping.",
+      "type": "object",
+      "properties": {
+        "sellerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "vaultCardId": { "type": "string" },
+        "cardName": { "type": "string" },
+        "setName": { "type": "string" },
+        "grade": { "type": "string" },
+        "category": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "fmvUsd": { "type": "number" },
+        "priceUsd": { "type": "number" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SOLD"] },
+        "buyerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sellerId", "sellerName", "vaultCardId", "cardName", "setName", "grade", "category", "imageUrl", "fmvUsd", "priceUsd", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User wallet, Provably Fair seed state, legal consent, and lifetime stats."
+    },
+    "/users/{userId}/config/{configId}": {
+      "schema": { "$ref": "#/entities/WhiteLabelConfig" },
+      "description": "White-label storefront & partner vault configuration."
+    },
+    "/users/{userId}/payout_profile/{profileId}": {
+      "schema": { "$ref": "#/entities/PayoutKycProfile" },
+      "description": "Owner-only bank/PromptPay payout and KYC status."
+    },
+    "/users/{userId}/withdrawal_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRequest" },
+      "description": "Owner-only withdrawal request history."
+    },
+    "/users/{userId}/vault_cards/{cardId}": {
+      "schema": { "$ref": "#/entities/VaultCard" },
+      "description": "Graded card slabs stored in partner vault."
+    },
+    "/users/{userId}/pull_history/{pullId}": {
+      "schema": { "$ref": "#/entities/PullHistory" },
+      "description": "Immutable Provably Fair pack opening history and resolution log."
+    },
+    "/users/{userId}/dropship_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/DropshipOrder" },
+      "description": "Partner warehouse dropship fulfillment orders."
+    },
+    "/market_listings/{listingId}": {
+      "schema": { "$ref": "#/entities/MarketListing" },
+      "description": "P2P marketplace listings."
+    }
+  }
+}
